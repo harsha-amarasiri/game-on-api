@@ -1,18 +1,27 @@
 package com.gameon.api.exception;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    // exception handlers for built-in/common exceptions
 
     /**
      * Global error handler for Jkarta validation errors.
@@ -44,9 +53,93 @@ public class GlobalExceptionHandler {
         return problemDetail;
     }
 
+    // parameters not found exception
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ProblemDetail handleMissingServletRequestParameterException(MissingServletRequestParameterException ex) {
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST,
+                ErrorTypes.PARAMETER_NOT_FOUND.getDescription()
+        );
+
+        problemDetail.setType(ErrorTypes.PARAMETER_NOT_FOUND.getUri());
+        problemDetail.setTitle(ErrorTypes.PARAMETER_NOT_FOUND.getTitle());
+
+        problemDetail.setProperty("timestamp", LocalDateTime.now());
+        problemDetail.setProperty("parameter", ex.getParameterName());
+
+        return problemDetail;
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ProblemDetail handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException ex) {
+        log.warn("Type mismatch for parameter '{}': provided value '{}', expected type '{}'",
+                ex.getName(), ex.getValue(), ex.getRequiredType());
+
+        String detail;
+        Map<String, Object> additionalProperties = new HashMap<>();
+
+        Class<?> requiredType = ex.getRequiredType();
+
+        // Special handling for Enum types
+        if (requiredType != null && requiredType.isEnum()) {
+            String validValues = Arrays.stream(requiredType.getEnumConstants())
+                    .map(Object::toString)
+                    .collect(Collectors.joining(", "));
+
+            detail = String.format(
+                    "Invalid value '%s' for parameter '%s'. Valid values are: [%s]",
+                    ex.getValue(), ex.getName(), validValues
+            );
+
+            additionalProperties.put("validValues", Arrays.stream(requiredType.getEnumConstants())
+                    .map(Object::toString)
+                    .toArray(String[]::new));
+        } else {
+            detail = String.format(
+                    "Invalid value '%s' for parameter '%s'. Expected type: %s",
+                    ex.getValue(), ex.getName(),
+                    requiredType != null ? requiredType.getSimpleName() : "unknown"
+            );
+        }
+
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST,
+                detail
+        );
+
+        problemDetail.setType(ErrorTypes.INVALID_PARAMETER_TYPE.getUri());
+        problemDetail.setTitle(ErrorTypes.INVALID_PARAMETER_TYPE.getTitle());
+        problemDetail.setProperty("timestamp", LocalDateTime.now());
+        problemDetail.setProperty("parameter", ex.getName());
+        problemDetail.setProperty("providedValue", ex.getValue());
+        problemDetail.setProperty("expectedType",
+                requiredType != null ? requiredType.getSimpleName() : "unknown");
+
+        // Add additional properties (like validValues for enums)
+        additionalProperties.forEach(problemDetail::setProperty);
+
+        return problemDetail;
+    }
+
+
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ProblemDetail handleOptimisticLockingException(ObjectOptimisticLockingFailureException ex) {
+        return createProblemDetail(
+                ErrorTypes.CONFLICT,
+                HttpStatus.CONFLICT,
+                "Concurrent modification detected. Please refresh and try again.");
+    }
+
+    // exception handlers for custom exceptions
+
     @ExceptionHandler(ResourceAlreadyExistsException.class)
-    public ProblemDetail handleGameAlreadyExistsException(ResourceAlreadyExistsException ex) {
+    public ProblemDetail handleResourceAlreadyExistsException(ResourceAlreadyExistsException ex) {
         return createProblemDetail(ErrorTypes.CONFLICT, HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ProblemDetail handleResourceNotFoundException(ResourceNotFoundException ex) {
+        return createProblemDetail(ErrorTypes.RESOURCE_NOT_FOUND, HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
     // factory method to create ProblemDetail objects using ErrorTypes

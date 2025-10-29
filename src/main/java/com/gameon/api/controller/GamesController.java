@@ -2,7 +2,10 @@ package com.gameon.api.controller;
 
 import com.gameon.api.dto.CreateGameRequest;
 import com.gameon.api.dto.GameResponse;
+import com.gameon.api.dto.UpdateGameRequest;
 import com.gameon.api.mapper.GameMapper;
+import com.gameon.api.model.Game;
+import com.gameon.api.model.Status;
 import com.gameon.api.service.GamesService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -30,9 +33,14 @@ public class GamesController {
         this.gameMapper = gameMapper;
     }
 
+    /**
+     * Get all games
+     *
+     * @return List of games
+     *
+     */
     @GetMapping("/")
     public ResponseEntity<List<GameResponse>> getAllGames() {
-
 
         var games = this.gamesService.getAllGames();
 
@@ -67,6 +75,42 @@ public class GamesController {
         return ResponseEntity.created(location).body(gameResponse);
     }
 
+    // update game details
+    @Operation(summary = "Update a game")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Game updated successfully"),
+            @ApiResponse(responseCode = "400", description = "Bad request"),
+            @ApiResponse(responseCode = "404", description = "Game not found")
+    })
+    @PutMapping("/{id}")
+    public ResponseEntity<GameResponse> updateGame(@PathVariable Long id, @Valid @RequestBody UpdateGameRequest updateGameRequest) {
+
+        var gameToUpdate = this.gameMapper.toGame(updateGameRequest);
+
+        var updatedGame = this.gamesService.updateGame(id, gameToUpdate);
+
+        var gameResponse = this.gameMapper.toGameResponse(updatedGame);
+
+        return ResponseEntity.ok(gameResponse);
+    }
+
+    // change game status
+    @Operation(summary = "Change the status of a game")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Game status updated successfully"),
+            @ApiResponse(responseCode = "400", description = "Bad request"),
+            @ApiResponse(responseCode = "404", description = "Game not found")
+    })
+    @PutMapping("/{id}/status")
+    public ResponseEntity<GameResponse> changeGameStatus(@PathVariable Long id, @RequestParam(name = "value") Status status) {
+        Game updated = this.gamesService.updateGameStatus(id, status);
+
+        GameResponse gameResponse = this.gameMapper.toGameResponse(updated);
+
+        return ResponseEntity.ok(gameResponse);
+    }
+
+
     @Operation(
             summary = "Delete a game (soft delete)",
             description = "Marks the game as deleted and sets its status to INACTIVE. The game will no longer appear in queries."
@@ -82,5 +126,6 @@ public class GamesController {
         this.gamesService.deleteGame(id);
         return ResponseEntity.noContent().build();
     }
+
 
 }

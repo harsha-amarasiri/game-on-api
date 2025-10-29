@@ -29,3 +29,44 @@ Content-Type: application/json
 
 ### Delete a game by ID
 DELETE http://localhost:8080/api/v1/games/1
+
+### Delete a non existent game by ID
+DELETE http://localhost:8080/api/v1/games/9999
+
+### Update a game by ID
+PUT http://localhost:8080/api/v1/games/2
+Content-Type: application/json
+
+{
+  "title": "Updated Game Title",
+  "description": "Updated description of the game",
+  "version": 0
+
+}
+
+### Update a game with incorrect version
+PUT http://localhost:8080/api/v1/games/2
+Content-Type: application/json
+
+{
+  "title": "Updated Game Title",
+  "description": "Updated description of the game "
+}
+
+### Update game status
+PUT http://localhost:8080/api/v1/games/2/status?value=INACTIVE
+Content-Type: application/json
+
+### Update game status with invalid status
+PUT http://localhost:8080/api/v1/games/2/status?value=UNACTIVE
+Content-Type: application/json
+
+
+### Update a deleted game
+PUT http://localhost:8080/api/v1/games/1
+Content-Type: application/json
+
+{
+  "title": "Attempt to Update Deleted Game",
+  "description": "This should fail"
+}

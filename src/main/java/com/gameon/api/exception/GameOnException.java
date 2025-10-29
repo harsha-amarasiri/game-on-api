@@ -1,6 +1,6 @@
 package com.gameon.api.exception;
 
-public class GameOnException extends RuntimeException {
+public abstract sealed class GameOnException extends RuntimeException permits ResourceAlreadyExistsException, ResourceNotFoundException {
     private final ErrorTypes errorType;
 
     protected GameOnException(String message, ErrorTypes errorType) {

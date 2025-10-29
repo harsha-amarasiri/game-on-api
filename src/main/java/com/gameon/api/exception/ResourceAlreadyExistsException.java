@@ -1,7 +1,7 @@
 package com.gameon.api.exception;
 
 
-public class ResourceAlreadyExistsException extends GameOnException {
+public final class ResourceAlreadyExistsException extends GameOnException {
     public ResourceAlreadyExistsException(String message) {
         super(message, ErrorTypes.CONFLICT);
     }

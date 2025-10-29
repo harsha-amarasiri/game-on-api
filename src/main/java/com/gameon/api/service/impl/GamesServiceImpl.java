@@ -2,6 +2,7 @@ package com.gameon.api.service.impl;
 
 import com.gameon.api.exception.ResourceAlreadyExistsException;
 import com.gameon.api.exception.ResourceNotFoundException;
+import com.gameon.api.mapper.GameMapper;
 import com.gameon.api.model.Game;
 import com.gameon.api.model.Status;
 import com.gameon.api.repository.GamesRepository;
@@ -25,10 +26,12 @@ import java.util.List;
 public class GamesServiceImpl implements GamesService {
 
     private final GamesRepository gamesRepository;
+    private final GameMapper gameMapper;
 
     @Autowired
-    public GamesServiceImpl(GamesRepository gamesRepository) {
+    public GamesServiceImpl(GamesRepository gamesRepository, GameMapper gameMapper) {
         this.gamesRepository = gamesRepository;
+        this.gameMapper = gameMapper;
     }
 
     public List<Game> getAllGames() {
@@ -41,13 +44,7 @@ public class GamesServiceImpl implements GamesService {
         log.debug("Creating game with title: {}", game.getTitle());
 
         // check if the game already exists
-        this.gamesRepository.findByTitleIgnoreCase(game.getTitle())
-                .ifPresent(
-                        existingGame -> {
-                            log.warn("Game with title {} already exists", game.getTitle());
-                            throw new ResourceAlreadyExistsException("Game with title " + game.getTitle() + " already exists");
-                        }
-                );
+        getGameIfExists(game.getTitle());
 
         // Business Rule: set default values for new games (Likes = 0, Status = ACTIVE)
         game.setLikes(0);
@@ -67,13 +64,7 @@ public class GamesServiceImpl implements GamesService {
         log.debug("Deleting game with id: {}", id);
 
         // check if the game exists
-        var game = this.gamesRepository.findById(id)
-                .orElseThrow(
-                        () -> {
-                            log.warn("Game with id {} not found", id);
-                            return new ResourceNotFoundException("Game with id " + id + " not found");
-                        }
-                );
+        var game = getGameIfExists(id);
 
         // Business Rule: Deleted games must be set to INACTIVE status
         game.setStatus(Status.INACTIVE);
@@ -84,5 +75,61 @@ public class GamesServiceImpl implements GamesService {
         log.info("Game with id {} deleted", id);
 
     }
+
+    @Override
+    public Game updateGame(Long id, Game gameUpdates) {
+        log.debug("Updating game with id: {}", id);
+
+        // check if the game exists
+        var existingGame = getGameIfExists(id);
+
+        // apply updates
+        this.gameMapper.transferUpdates(gameUpdates, existingGame);
+
+        // persist
+        var updatedGame = this.gamesRepository.save(existingGame);
+
+        log.info("Game with id {} and title {} updated", id, updatedGame.getTitle());
+
+        return updatedGame;
+    }
+
+    @Override
+    public Game updateGameStatus(Long id, Status status) {
+        log.debug("Updating game with id: {} to status {}", id, status);
+
+        var game = getGameIfExists(id);
+
+        game.setStatus(status);
+
+        var updatedGame = this.gamesRepository.save(game);
+
+        log.info("Game with id {} updated to status {}", id, status);
+
+        return updatedGame;
+
+    }
+
+
+    private Game getGameIfExists(Long id) {
+        return this.gamesRepository.findById(id)
+                .orElseThrow(
+                        () -> {
+                            log.warn("Game with id {} not found", id);
+                            return new ResourceNotFoundException("Game with id " + id + " not found");
+                        }
+                );
+    }
+
+    private Game getGameIfExists(String title) {
+        return this.gamesRepository.findByTitleIgnoreCase(title)
+                .orElseThrow(
+                        () -> {
+                            log.warn("Game with title {} not found", title);
+                            return new ResourceNotFoundException("Game with title " + title + " not found");
+                        }
+                );
+    }
+
 
 }

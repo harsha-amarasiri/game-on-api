@@ -5,7 +5,6 @@ import jakarta.persistence.MappedSuperclass;
 import org.hibernate.annotations.SQLRestriction;
 
 @MappedSuperclass
-@SQLRestriction("deleted = false")
 public abstract class SoftDeletableEntity extends BaseEntity {
     private Boolean deleted = false;
 

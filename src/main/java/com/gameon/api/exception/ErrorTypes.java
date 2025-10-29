@@ -13,6 +13,18 @@ public enum ErrorTypes {
             "Request validation failed for one or more fields. See the 'errors' array for more details"
     ),
 
+    PARAMETER_NOT_FOUND(
+            "parameter-not-found",
+            "Parameter Not Found",
+            "The required parameter was not found in the request"
+    ),
+
+    INVALID_PARAMETER_TYPE(
+            "invalid-parameter-type",
+            "Invalid Parameter Type",
+            "The provided value for a parameter was not the expected type"
+    ),
+
     RESOURCE_NOT_FOUND(
             "resource-not-found",
             "Resource Not Found",
