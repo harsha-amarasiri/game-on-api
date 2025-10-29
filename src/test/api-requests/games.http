@@ -1,0 +1,31 @@
+### Get all games
+GET http://localhost:8080/api/v1/games/
+
+### Create a new game
+POST http://localhost:8080/api/v1/games/
+Content-Type: application/json
+
+{
+  "title": "New Game Title",
+  "description": "Description of the new game"
+}
+
+### Create another game
+POST http://localhost:8080/api/v1/games/
+Content-Type: application/json
+
+{
+  "title": "Another Game Title",
+  "description": "Description of another game"
+}
+
+### Incorrectly create a new game (missing title)
+POST http://localhost:8080/api/v1/games/
+Content-Type: application/json
+
+{
+  "description": "Description of the new game"
+}
+
+### Delete a game by ID
+DELETE http://localhost:8080/api/v1/games/1
