@@ -1,5 +1,7 @@
 package com.gameon.api.service.impl;
 
+import com.gameon.api.exception.DataIntegrityViolationException;
+import com.gameon.api.exception.ErrorTypes;
 import com.gameon.api.exception.ResourceAlreadyExistsException;
 import com.gameon.api.exception.ResourceNotFoundException;
 import com.gameon.api.mapper.GameMapper;
@@ -60,28 +62,26 @@ public class GamesServiceImpl implements GamesService {
     }
 
     @Override
-    public void deleteGame(Long id) {
-        log.debug("Deleting game with id: {}", id);
-
-        // check if the game exists
-        var game = getGameIfExists(id);
-
-        // Business Rule: Deleted games must be set to INACTIVE status
-        game.setStatus(Status.INACTIVE);
-
-        //persist
-        this.gamesRepository.delete(game);
-
-        log.info("Game with id {} deleted", id);
-
-    }
-
-    @Override
     public Game updateGame(Long id, Game gameUpdates) {
         log.debug("Updating game with id: {}", id);
 
         // check if the game exists
         var existingGame = getGameIfExists(id);
+
+        // handle title updates (title has a unique constraint)
+        if (!existingGame.getTitle().equalsIgnoreCase(gameUpdates.getTitle())) {
+            try {
+                checkGameIfExists(gameUpdates.getTitle());
+            } catch (ResourceAlreadyExistsException e) {
+                log.warn("Game with title {} already exists. Denying update", gameUpdates.getTitle());
+                throw new DataIntegrityViolationException(
+                        "Game with title " + gameUpdates.getTitle() + " already exists",
+                        e.getCause(),
+                        ErrorTypes.DATA_INTEGRITY_VIOLATION
+                );
+            }
+        }
+
 
         // apply updates
         this.gameMapper.transferUpdates(gameUpdates, existingGame);
@@ -110,6 +110,22 @@ public class GamesServiceImpl implements GamesService {
 
     }
 
+    @Override
+    public void deleteGame(Long id) {
+        log.debug("Deleting game with id: {}", id);
+
+        // check if the game exists
+        var game = getGameIfExists(id);
+
+        // Business Rule: Deleted games must be set to INACTIVE status
+        game.setStatus(Status.INACTIVE);
+
+        //persist
+        this.gamesRepository.delete(game);
+
+        log.info("Game with id {} deleted", id);
+
+    }
 
     private Game getGameIfExists(Long id) {
         return this.gamesRepository.findById(id)

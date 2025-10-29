@@ -21,7 +21,7 @@ public class Game extends SoftDeletableEntity {
     @Column(name = "id", nullable = false)
     Long id;
 
-    @Column(name = "title", length = 100, nullable = false)
+    @Column(name = "title", length = 100, unique = true, nullable = false)
     String title;
 
     @Column(name = "description", length = 1000, nullable = false)

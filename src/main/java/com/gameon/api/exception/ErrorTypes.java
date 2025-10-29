@@ -25,6 +25,12 @@ public enum ErrorTypes {
             "The provided value for a parameter was not the expected type"
     ),
 
+    DATA_INTEGRITY_VIOLATION(
+            "data-integrity-violation",
+            "Data Integrity Violation",
+            "A data integrity violation occurred while processing the request"
+    ),
+
     RESOURCE_NOT_FOUND(
             "resource-not-found",
             "Resource Not Found",

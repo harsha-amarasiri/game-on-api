@@ -142,6 +142,11 @@ public class GlobalExceptionHandler {
         return createProblemDetail(ErrorTypes.RESOURCE_NOT_FOUND, HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail handleDataIntegrityViolationException(DataIntegrityViolationException ex) {
+        return createProblemDetail(ErrorTypes.DATA_INTEGRITY_VIOLATION, HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
     // factory method to create ProblemDetail objects using ErrorTypes
     private ProblemDetail createProblemDetail(
             ErrorTypes errorType,

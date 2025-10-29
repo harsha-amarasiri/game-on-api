@@ -73,7 +73,7 @@ Content-Type: application/json
   "description": "This should fail"
 }
 
-### Create a game with genres and status
+### Create a game with details and genres
 POST http://localhost:8080/api/v1/games/
 Content-Type: application/json
 
@@ -96,7 +96,32 @@ Content-Type: application/json
   "description": "A post-apocalyptic action-adventure game",
   "genres": [
     "ACTION",
-    "RPG",
-    "ADVENTURE"
+    "RPG"
+  ]
+}
+
+### Update game title with title already in use
+PUT http://localhost:8080/api/v1/games/3
+Content-Type: application/json
+
+{
+  "title": "The Last of Us",
+  "description": "A post-apocalyptic action-adventure game",
+  "genres": [
+    "ACTION",
+    "RPG"
+  ]
+}
+
+### Update game title with title already in use
+POST http://localhost:8080/api/v1/games/
+Content-Type: application/json
+
+{
+  "title": "The Last of Us",
+  "description": "A post-apocalyptic action-adventure game",
+  "genres": [
+    "ACTION",
+    "RPG"
   ]
 }
