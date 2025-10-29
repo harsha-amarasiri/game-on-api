@@ -7,7 +7,8 @@ Content-Type: application/json
 
 {
   "title": "New Game Title",
-  "description": "Description of the new game"
+  "description": "Description of the new game",
+  "genres": ["ACTION", "RPG"]
 }
 
 ### Create another game
@@ -16,7 +17,8 @@ Content-Type: application/json
 
 {
   "title": "Another Game Title",
-  "description": "Description of another game"
+  "description": "Description of another game",
+    "genres": ["STRATEGY", "SIMULATION"]
 }
 
 ### Incorrectly create a new game (missing title)
@@ -28,7 +30,7 @@ Content-Type: application/json
 }
 
 ### Delete a game by ID
-DELETE http://localhost:8080/api/v1/games/1
+DELETE http://localhost:8080/api/v1/games/2
 
 ### Delete a non existent game by ID
 DELETE http://localhost:8080/api/v1/games/9999
@@ -69,4 +71,32 @@ Content-Type: application/json
 {
   "title": "Attempt to Update Deleted Game",
   "description": "This should fail"
+}
+
+### Create a game with genres and status
+POST http://localhost:8080/api/v1/games/
+Content-Type: application/json
+
+{
+  "title": "The Last of Us",
+  "description": "A post-apocalyptic action-adventure game",
+  "genres": [
+    "ACTION",
+    "ADVENTURE",
+    "HORROR"
+  ]
+}
+
+### Update game genres
+PUT http://localhost:8080/api/v1/games/4
+Content-Type: application/json
+
+{
+  "title": "The Last of Us",
+  "description": "A post-apocalyptic action-adventure game",
+  "genres": [
+    "ACTION",
+    "RPG",
+    "ADVENTURE"
+  ]
 }

@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.SQLRestriction;
 
+import java.util.List;
+
 @Getter
 @Setter
 @Entity
@@ -24,6 +26,12 @@ public class Game extends SoftDeletableEntity {
 
     @Column(name = "description", length = 1000, nullable = false)
     String description;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Enumerated(EnumType.STRING)
+    @CollectionTable(name = "go_game_genres", joinColumns = @JoinColumn(name = "game_id"))
+    @Column(name = "genre", nullable = false)
+    List<Genre> genres;
 
     @Column(name = "likes", nullable = false)
     Integer likes = 0;

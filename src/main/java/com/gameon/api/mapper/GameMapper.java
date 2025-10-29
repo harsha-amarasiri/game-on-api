@@ -32,4 +32,5 @@ public interface GameMapper {
     @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     void transferUpdates(Game gameUpdates, @MappingTarget Game existingGame);
 
+
 }

@@ -1,7 +1,10 @@
 package com.gameon.api.dto;
 
+import com.gameon.api.model.Genre;
 import jakarta.validation.constraints.NotEmpty;
 import org.hibernate.validator.constraints.Length;
+
+import java.util.List;
 
 public record CreateGameRequest(
         @NotEmpty
@@ -10,6 +13,10 @@ public record CreateGameRequest(
 
         @NotEmpty
         @Length(min = 10, max = 1000)
-        String description
+        String description,
+
+        @NotEmpty
+        List<Genre> genres
+
 ) {
 }

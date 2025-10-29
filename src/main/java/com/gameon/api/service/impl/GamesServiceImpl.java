@@ -44,7 +44,7 @@ public class GamesServiceImpl implements GamesService {
         log.debug("Creating game with title: {}", game.getTitle());
 
         // check if the game already exists
-        getGameIfExists(game.getTitle());
+        checkGameIfExists(game.getTitle());
 
         // Business Rule: set default values for new games (Likes = 0, Status = ACTIVE)
         game.setLikes(0);
@@ -129,6 +129,12 @@ public class GamesServiceImpl implements GamesService {
                             return new ResourceNotFoundException("Game with title " + title + " not found");
                         }
                 );
+    }
+
+    private void checkGameIfExists(String title) {
+        if (this.gamesRepository.findByTitleIgnoreCase(title).isPresent()) {
+            throw new ResourceAlreadyExistsException("Game with title " + title + " already exists");
+        }
     }
 
 
