@@ -7,16 +7,21 @@ import com.gameon.api.exception.ResourceAlreadyExistsException;
 import com.gameon.api.exception.ResourceNotFoundException;
 import com.gameon.api.mapper.GameMapper;
 import com.gameon.api.model.Game;
+import com.gameon.api.model.Genre;
 import com.gameon.api.model.Status;
 import com.gameon.api.repository.GamesRepository;
 import com.gameon.api.service.GamesService;
+import com.gameon.api.specification.GameSpecification;
 import com.gameon.api.util.PaginationUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
 
 /**
  * Implementation of the GamesService interface.
@@ -55,8 +60,14 @@ public class GamesServiceImpl implements GamesService {
         return this.gamesRepository.findAll(pageable);
     }
 
+    @Override
+    public Game getGame(Long id) {
+        log.debug("Getting game with id: {}", id);
 
+        var game = getGameIfExists(id);
 
+        return game;
+    }
 
 
     @Override
@@ -82,15 +93,6 @@ public class GamesServiceImpl implements GamesService {
         log.info("Game with id {} created", created.getId());
 
         return created;
-    }
-
-    @Override
-    public Game getGame(Long id) {
-        log.debug("Getting game with id: {}", id);
-
-        var game = getGameIfExists(id);
-
-        return game;
     }
 
     @Override
@@ -129,16 +131,56 @@ public class GamesServiceImpl implements GamesService {
     public Game updateGameStatus(Long id, Status status) {
         log.debug("Updating game with id: {} to status {}", id, status);
 
+        // check if the game exists
         var game = getGameIfExists(id);
 
+        // set the status to updated value
         game.setStatus(status);
 
+        // persist
         var updatedGame = this.gamesRepository.save(game);
 
         log.info("Game with id {} updated to status {}", id, status);
 
         return updatedGame;
 
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<Game> searchGames(
+            String title,
+            String description,
+            Status status,
+            List<Genre> genres,
+            Integer minLikes,
+            Integer maxLikes,
+            int page,
+            int size,
+            String sortBy,
+            String sortDirection) {
+
+        log.debug("Searching games - title: {}, description: {}, status: {}, genres: {}, minLikes: {}, maxLikes: {}",
+                title, description, status, genres, minLikes, maxLikes);
+
+        // Create specification with custom validation logic inside
+        Specification<Game> spec = GameSpecification.withFilters(
+                title,
+                description,
+                status,
+                genres,
+                minLikes,
+                maxLikes
+        );
+
+        // Create pageable
+        Pageable pageable = PaginationUtil.getPageable(page, size, sortBy, sortDirection);
+
+        Page<Game> results = this.gamesRepository.findAll(spec, pageable);
+
+        log.debug("Found {} games matching criteria", results.getTotalElements());
+
+        return results;
     }
 
 
@@ -159,6 +201,11 @@ public class GamesServiceImpl implements GamesService {
 
     }
 
+    /**
+     *
+     * @param id(Long)
+     * @return Game if exists, else throws ResourceNotFoundException
+     */
     private Game getGameIfExists(Long id) {
         return this.gamesRepository.findById(id)
                 .orElseThrow(
@@ -169,6 +216,11 @@ public class GamesServiceImpl implements GamesService {
                 );
     }
 
+    /**
+     *
+     * @param title(String)
+     * @return Game if exists, else throws ResourceNotFoundException
+     */
     private Game getGameIfExists(String title) {
         return this.gamesRepository.findByTitleIgnoreCase(title)
                 .orElseThrow(
@@ -179,6 +231,12 @@ public class GamesServiceImpl implements GamesService {
                 );
     }
 
+
+    /**
+     *
+     * @param title
+     * @return true if game exists, else false
+     */
     private boolean checkGameIfExists(String title) {
         return this.gamesRepository.findByTitleIgnoreCase(title).isPresent();
     }

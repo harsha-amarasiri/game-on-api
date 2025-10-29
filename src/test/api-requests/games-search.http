@@ -1,0 +1,27 @@
+### Search by title (partial match)
+GET http://localhost:8080/api/v1/games/search?title=title
+
+### Search by multiple filters
+GET http://localhost:8080/api/v1/games/search?status=ACTIVE&genres=ACTION&genres=ADVENTURE&minLikes=0
+
+### Search with pagination and sorting
+GET http://localhost:8080/api/v1/games/search?title=title&sortBy=likes&sortDirection=DESC&page=0&size=20
+
+### Search by likes range
+GET http://localhost:8080/api/v1/games/search?minLikes=50&maxLikes=500
+
+### Complex search
+GET http://localhost:8080/api/v1/games/search?title=another&description=post&status=ACTIVE&genres=RPG&genres=ACTION&
+    minLikes=0&page=0&size=10&sortBy=createdAt&sortDirection=DESC
+
+### Search all active games
+GET http://localhost:8080/api/v1/games/search?status=ACTIVE
+
+### Search by genre only
+GET http://localhost:8080/api/v1/games/search?genres=ACTION&genres=FPS
+
+### Search by genre only
+GET http://localhost:8080/api/v1/games/search?status=ACTIVE&genres=ACTION&genres=ADVENTURE
+
+### Search with no filters (should return all games)
+GET http://localhost:8080/api/v1/games/search

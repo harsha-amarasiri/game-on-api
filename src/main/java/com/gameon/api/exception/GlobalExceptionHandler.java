@@ -1,5 +1,7 @@
 package com.gameon.api.exception;
 
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -21,7 +23,16 @@ import java.util.stream.Collectors;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    // common problem detail property names
+    public static final String PROBLEM_DETAIL_ERRORS = "errors";
+    public static final String PROBLEM_DETAIL_TIMESTAMP = "timestamp";
+    public static final String PROBLEM_DETAIL_PARAMETER = "parameter";
+    public static final String PROBLEM_DETAIL_PROVIDED_VALUE = "providedValue";
+    public static final String PROBLEM_DETAIL_EXPECTED_TYPE = "expectedType";
+
+    // *************************************************
     // exception handlers for built-in/common exceptions
+    // *************************************************
 
     /**
      * Global error handler for Jkarta validation errors.
@@ -47,8 +58,8 @@ public class GlobalExceptionHandler {
             errors.put(fieldName, errorMessage);
         });
 
-        problemDetail.setProperty("errors", errors);
-        problemDetail.setProperty("timestamp", LocalDateTime.now());
+        problemDetail.setProperty(PROBLEM_DETAIL_ERRORS, errors);
+        problemDetail.setProperty(PROBLEM_DETAIL_TIMESTAMP, LocalDateTime.now());
 
         return problemDetail;
     }
@@ -64,12 +75,13 @@ public class GlobalExceptionHandler {
         problemDetail.setType(ErrorTypes.PARAMETER_NOT_FOUND.getUri());
         problemDetail.setTitle(ErrorTypes.PARAMETER_NOT_FOUND.getTitle());
 
-        problemDetail.setProperty("timestamp", LocalDateTime.now());
-        problemDetail.setProperty("parameter", ex.getParameterName());
+        problemDetail.setProperty(PROBLEM_DETAIL_TIMESTAMP, LocalDateTime.now());
+        problemDetail.setProperty(PROBLEM_DETAIL_PARAMETER, ex.getParameterName());
 
         return problemDetail;
     }
 
+    // handles type mismatch exceptions for controller parameters
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ProblemDetail handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException ex) {
         log.warn("Type mismatch for parameter '{}': provided value '{}', expected type '{}'",
@@ -109,14 +121,40 @@ public class GlobalExceptionHandler {
 
         problemDetail.setType(ErrorTypes.INVALID_PARAMETER_TYPE.getUri());
         problemDetail.setTitle(ErrorTypes.INVALID_PARAMETER_TYPE.getTitle());
-        problemDetail.setProperty("timestamp", LocalDateTime.now());
-        problemDetail.setProperty("parameter", ex.getName());
-        problemDetail.setProperty("providedValue", ex.getValue());
-        problemDetail.setProperty("expectedType",
+        problemDetail.setProperty(PROBLEM_DETAIL_TIMESTAMP, LocalDateTime.now());
+        problemDetail.setProperty(PROBLEM_DETAIL_PARAMETER, ex.getName());
+        problemDetail.setProperty(PROBLEM_DETAIL_PROVIDED_VALUE, ex.getValue());
+        problemDetail.setProperty(PROBLEM_DETAIL_EXPECTED_TYPE,
                 requiredType != null ? requiredType.getSimpleName() : "unknown");
 
         // Add additional properties (like validValues for enums)
         additionalProperties.forEach(problemDetail::setProperty);
+
+        return problemDetail;
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ProblemDetail handleConstraintViolationException(ConstraintViolationException ex) {
+        log.warn("Constraint violation: {}", ex.getMessage());
+
+        ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(
+                HttpStatus.BAD_REQUEST,
+                ErrorTypes.VALIDATION_ERROR.getDescription()
+        );
+
+        problemDetail.setType(ErrorTypes.VALIDATION_ERROR.getUri());
+        problemDetail.setTitle(ErrorTypes.VALIDATION_ERROR.getTitle());
+
+        // Extract violations and convert to map
+        Map<String, String> errors = ex.getConstraintViolations().stream()
+                .collect(Collectors.toMap(
+                        violation -> extractParameterName(violation),
+                        ConstraintViolation::getMessage,
+                        (existing, replacement) -> existing // In case of duplicate keys
+                ));
+
+        problemDetail.setProperty("errors", errors);
+        problemDetail.setProperty("timestamp", LocalDateTime.now());
 
         return problemDetail;
     }
@@ -130,7 +168,9 @@ public class GlobalExceptionHandler {
                 "Concurrent modification detected. Please refresh and try again.");
     }
 
+    // ****************************************
     // exception handlers for custom exceptions
+    // ****************************************
 
     @ExceptionHandler(ResourceAlreadyExistsException.class)
     public ProblemDetail handleResourceAlreadyExistsException(ResourceAlreadyExistsException ex) {
@@ -156,9 +196,18 @@ public class GlobalExceptionHandler {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(status, detail);
         problemDetail.setType(errorType.getUri());
         problemDetail.setTitle(errorType.getTitle());
-        problemDetail.setProperty("timestamp", LocalDateTime.now());
+        problemDetail.setProperty(PROBLEM_DETAIL_TIMESTAMP, LocalDateTime.now());
 
         return problemDetail;
+    }
+
+    private String extractParameterName(ConstraintViolation<?> violation) {
+        String propertyPath = violation.getPropertyPath().toString();
+
+        // Extract parameter name after the last dot
+        int lastDotIndex = propertyPath.lastIndexOf('.');
+
+        return lastDotIndex >= 0 ? propertyPath.substring(lastDotIndex + 1) : propertyPath;
     }
 
 

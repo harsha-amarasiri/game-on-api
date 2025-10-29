@@ -7,22 +7,32 @@ import com.gameon.api.dto.PageResponse;
 import com.gameon.api.dto.UpdateGameRequest;
 import com.gameon.api.mapper.GameMapper;
 import com.gameon.api.model.Game;
+import com.gameon.api.model.Genre;
 import com.gameon.api.model.Status;
 import com.gameon.api.service.GamesService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/games")
+@Validated // <= enable request parameter validation
+@Tag(name = "Games", description = "Operations pertaining to games")
 public class GamesController {
 
     private final GamesService gamesService;
@@ -145,6 +155,64 @@ public class GamesController {
             @PathVariable Long id) {
         this.gamesService.deleteGame(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/search")
+    public ResponseEntity<PageResponse<GameResponse>> searchGames(
+            @Parameter(description = "Filter by game title (partial match, case-insensitive)")
+            @RequestParam(required = false)
+            @Size(max = 100, message = "Title must not exceed 100 characters")
+            String title,
+
+            @Parameter(description = "Filter by description (partial match, case-insensitive)")
+            @RequestParam(required = false)
+            @Size(max = 500, message = "Description must not exceed 500 characters")
+            String description,
+
+            @Parameter(description = "Filter by game status")
+            @RequestParam(required = false)
+            Status status,
+
+            @Parameter(description = "Filter by genres (can specify multiple)")
+            @RequestParam(required = false)
+            List<Genre> genres,
+
+            @Parameter(description = "Minimum number of likes")
+            @RequestParam(required = false)
+            @Min(value = 0, message = "Minimum likes must be non-negative")
+            Integer minLikes,
+
+            @Parameter(description = "Maximum number of likes")
+            @RequestParam(required = false)
+            @Min(value = 0, message = "Maximum likes must be non-negative")
+            Integer maxLikes,
+
+
+            @Parameter(description = "Page number (0-based)")
+            @RequestParam(defaultValue = "0")
+            @Min(value = PaginationConstants.DEFAULT_PAGE_NUMBER, message = "Page number must be non-negative")
+            int page,
+
+            @Parameter(description = "Page size")
+            @RequestParam(defaultValue = "10")
+            @Min(value = PaginationConstants.MIN_PAGE_SIZE, message = "Page size must be at least " + PaginationConstants.MIN_PAGE_SIZE)
+            @Max(value = PaginationConstants.MAX_PAGE_SIZE, message = "Page size must not exceed " + PaginationConstants.MAX_PAGE_SIZE)
+            int size,
+
+            @Parameter(description = "Sort field (title, status, likes, createdAt, lastModifiedAt)")
+            @RequestParam(defaultValue = PaginationConstants.DEFAULT_SORT_BY) String sortBy,
+
+            @Parameter(description = "Sort direction (ASC, DESC)")
+            @RequestParam(defaultValue = PaginationConstants.DEFAULT_SORT_DIRECTION) String sortDirection) {
+
+        Page<Game> gamesPage = this.gamesService.searchGames(
+                title, description, status, genres, minLikes, maxLikes,
+                page, size, sortBy, sortDirection
+        );
+
+        PageResponse<GameResponse> response = gameMapper.toGameResponsePage(gamesPage);
+
+        return ResponseEntity.ok(response);
     }
 
 
