@@ -1,5 +1,6 @@
 package com.gameon.api.service.impl;
 
+import com.gameon.api.constants.PaginationConstants;
 import com.gameon.api.exception.DataIntegrityViolationException;
 import com.gameon.api.exception.ErrorTypes;
 import com.gameon.api.exception.ResourceAlreadyExistsException;
@@ -9,12 +10,13 @@ import com.gameon.api.model.Game;
 import com.gameon.api.model.Status;
 import com.gameon.api.repository.GamesRepository;
 import com.gameon.api.service.GamesService;
+import com.gameon.api.util.PaginationUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 /**
  * Implementation of the GamesService interface.
@@ -30,15 +32,32 @@ public class GamesServiceImpl implements GamesService {
     private final GamesRepository gamesRepository;
     private final GameMapper gameMapper;
 
+
+    private final static String DEFAULT_SORTING_FIELD = "title";
+
     @Autowired
     public GamesServiceImpl(GamesRepository gamesRepository, GameMapper gameMapper) {
         this.gamesRepository = gamesRepository;
         this.gameMapper = gameMapper;
     }
 
-    public List<Game> getAllGames() {
-        return this.gamesRepository.findAll();
+    public Page<Game> getAllGames(Integer page, Integer size) {
+        log.debug("Fetching all games");
+
+        // adding pagination to prevent backend overloading
+        Pageable pageable = PaginationUtil.getPageable(
+                page,
+                size,
+                DEFAULT_SORTING_FIELD,
+                PaginationConstants.DEFAULT_SORT_DIRECTION
+        );
+
+        return this.gamesRepository.findAll(pageable);
     }
+
+
+
+
 
     @Override
     public Game createGame(Game game) {
@@ -46,7 +65,11 @@ public class GamesServiceImpl implements GamesService {
         log.debug("Creating game with title: {}", game.getTitle());
 
         // check if the game already exists
-        checkGameIfExists(game.getTitle());
+        var gameExists = checkGameIfExists(game.getTitle());
+        if (gameExists) {
+            log.warn("Game with title {} already exists. Denying creation", game.getTitle());
+            throw new ResourceAlreadyExistsException("Game with title " + game.getTitle() + " already exists");
+        }
 
         // Business Rule: set default values for new games (Likes = 0, Status = ACTIVE)
         game.setLikes(0);
@@ -62,6 +85,15 @@ public class GamesServiceImpl implements GamesService {
     }
 
     @Override
+    public Game getGame(Long id) {
+        log.debug("Getting game with id: {}", id);
+
+        var game = getGameIfExists(id);
+
+        return game;
+    }
+
+    @Override
     public Game updateGame(Long id, Game gameUpdates) {
         log.debug("Updating game with id: {}", id);
 
@@ -70,13 +102,12 @@ public class GamesServiceImpl implements GamesService {
 
         // handle title updates (title has a unique constraint)
         if (!existingGame.getTitle().equalsIgnoreCase(gameUpdates.getTitle())) {
-            try {
-                checkGameIfExists(gameUpdates.getTitle());
-            } catch (ResourceAlreadyExistsException e) {
+            var gameExists = checkGameIfExists(gameUpdates.getTitle());
+
+            if (gameExists) {
                 log.warn("Game with title {} already exists. Denying update", gameUpdates.getTitle());
                 throw new DataIntegrityViolationException(
                         "Game with title " + gameUpdates.getTitle() + " already exists",
-                        e.getCause(),
                         ErrorTypes.DATA_INTEGRITY_VIOLATION
                 );
             }
@@ -109,6 +140,7 @@ public class GamesServiceImpl implements GamesService {
         return updatedGame;
 
     }
+
 
     @Override
     public void deleteGame(Long id) {
@@ -147,10 +179,8 @@ public class GamesServiceImpl implements GamesService {
                 );
     }
 
-    private void checkGameIfExists(String title) {
-        if (this.gamesRepository.findByTitleIgnoreCase(title).isPresent()) {
-            throw new ResourceAlreadyExistsException("Game with title " + title + " already exists");
-        }
+    private boolean checkGameIfExists(String title) {
+        return this.gamesRepository.findByTitleIgnoreCase(title).isPresent();
     }
 
 

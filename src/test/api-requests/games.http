@@ -1,6 +1,11 @@
 ### Get all games
 GET http://localhost:8080/api/v1/games/
 
+
+### Get games with pagination
+GET http://localhost:8080/api/v1/games/?page=0&size=1&sort=title,asc
+
+
 ### Create a new game
 POST http://localhost:8080/api/v1/games/
 Content-Type: application/json
@@ -28,6 +33,12 @@ Content-Type: application/json
 {
   "description": "Description of the new game"
 }
+
+### Get a game by ID
+GET http://localhost:8080/api/v1/games/3
+
+### Get a non existent game by ID
+GET http://localhost:8080/api/v1/games/9999
 
 ### Delete a game by ID
 DELETE http://localhost:8080/api/v1/games/2

@@ -1,7 +1,9 @@
 package com.gameon.api.controller;
 
+import com.gameon.api.constants.PaginationConstants;
 import com.gameon.api.dto.CreateGameRequest;
 import com.gameon.api.dto.GameResponse;
+import com.gameon.api.dto.PageResponse;
 import com.gameon.api.dto.UpdateGameRequest;
 import com.gameon.api.mapper.GameMapper;
 import com.gameon.api.model.Game;
@@ -18,7 +20,6 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/games")
@@ -40,18 +41,37 @@ public class GamesController {
      *
      */
     @GetMapping("/")
-    public ResponseEntity<List<GameResponse>> getAllGames() {
+    public ResponseEntity<PageResponse<GameResponse>> getAllGames(
+            @RequestParam(value = "page", required = false, defaultValue = PaginationConstants.DEFAULT_PAGE_NUMBER_STR) Integer page,
+            @RequestParam(value = "size", required = false, defaultValue = PaginationConstants.DEFAULT_PAGE_SIZE_STR) Integer size) {
 
-        var games = this.gamesService.getAllGames();
+        var games = this.gamesService.getAllGames(page, size);
 
         if (games.isEmpty()) {
-            return ResponseEntity.ok(List.of());
+            return ResponseEntity.ok(PageResponse.empty());
         }
 
-        var gamesResponse = this.gameMapper.toGameResponseList(games);
+        var gamesResponse = this.gameMapper.toGameResponsePage(games);
 
         return ResponseEntity.ok(gamesResponse);
     }
+
+
+    @Operation(summary = "Get a game by ID")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Game found"),
+            @ApiResponse(responseCode = "404", description = "Game resource not found")
+    })
+    @GetMapping("/{id}")
+    public ResponseEntity<GameResponse> getGame(@PathVariable Long id) {
+
+        var game = this.gamesService.getGame(id);
+
+        var gameResponse = this.gameMapper.toGameResponse(game);
+
+        return ResponseEntity.ok(gameResponse);
+    }
+
 
     @Operation(summary = "Create a new game")
     @ApiResponses(value = {
@@ -59,12 +79,12 @@ public class GamesController {
             @ApiResponse(responseCode = "400", description = "Bad request"),
     })
     @PostMapping("/")
-    public ResponseEntity<GameResponse> crateGame(@Valid @RequestBody CreateGameRequest createGameRequest) {
+    public ResponseEntity<GameResponse> createGame(@Valid @RequestBody CreateGameRequest createGameRequest) {
         var game = this.gameMapper.toGame(createGameRequest);
 
         var createdGame = this.gamesService.createGame(game);
 
-        var gameResponse = this.gameMapper.toGameResponse(game);
+        var gameResponse = this.gameMapper.toGameResponse(createdGame);
 
         URI location = ServletUriComponentsBuilder
                 .fromCurrentRequest()

@@ -2,12 +2,13 @@ package com.gameon.api.service;
 
 import com.gameon.api.model.Game;
 import com.gameon.api.model.Status;
-
-import java.util.List;
+import org.springframework.data.domain.Page;
 
 public interface GamesService {
 
-    List<Game> getAllGames();
+    Page<Game> getAllGames(Integer page, Integer size);
+
+    Game getGame(Long id);
 
     Game createGame(Game game);
 

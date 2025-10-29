@@ -7,6 +7,9 @@ import java.util.Optional;
 
 @Configuration
 public class AuditorAwareConfig implements AuditorAware<String> {
+
+    private static final String UNAUTHENTICATED_USER = "unauthenticatedUser";
+
     @Override
     public Optional<String> getCurrentAuditor() {
 
@@ -14,7 +17,7 @@ public class AuditorAwareConfig implements AuditorAware<String> {
         // Spring Security is not configured yet.  therefore no security context = > principal information available
         // Returning unauthenticated user.
 
-        return Optional.of("unauthenticatedUser");
+        return Optional.of(UNAUTHENTICATED_USER);
 
     }
 }
