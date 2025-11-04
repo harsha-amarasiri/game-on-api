@@ -46,6 +46,7 @@ public class GamesServiceImpl implements GamesService {
         this.gameMapper = gameMapper;
     }
 
+    @Override
     public Page<Game> getAllGames(Integer page, Integer size) {
         log.debug("Fetching all games");
 

@@ -22,4 +22,6 @@ public interface GamesService {
     Game updateGameStatus(Long id, Status status);
 
     Page<Game> searchGames(String title, String description, Status status, List<Genre> genres, Integer minLikes, Integer maxLikes, int page, int size, String sortBy, String sortDirection);
+
+    Object getMostPopularGames(Integer count);
 }

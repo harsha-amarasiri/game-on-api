@@ -26,11 +26,6 @@ public interface GameMapper {
 
     List<GameResponse> toGameResponsePage(List<Game> games);
 
-//    @Mapping(target = "content", source = "content")
-//    @Mapping(target = "currentPage", source = "number")
-//    @Mapping(target = "pageSize", source = "size")
-//    @Mapping(target = "totalPages", source = "totalPages")
-//    @Mapping(target = "totalElements", source = "totalElements")
     PageResponse<GameResponse> toGameResponsePage(Page<Game> games);
 
     @Mapping(target = "id", ignore = true)

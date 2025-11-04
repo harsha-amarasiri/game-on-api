@@ -1,10 +1,7 @@
 package com.gameon.api.controller;
 
 import com.gameon.api.constants.PaginationConstants;
-import com.gameon.api.dto.CreateGameRequest;
-import com.gameon.api.dto.GameResponse;
-import com.gameon.api.dto.PageResponse;
-import com.gameon.api.dto.UpdateGameRequest;
+import com.gameon.api.dto.*;
 import com.gameon.api.mapper.GameMapper;
 import com.gameon.api.model.Game;
 import com.gameon.api.model.Genre;
@@ -64,6 +61,14 @@ public class GamesController {
         var gamesResponse = this.gameMapper.toGameResponsePage(games);
 
         return ResponseEntity.ok(gamesResponse);
+    }
+
+    // Endpoint is selected because it's a summary of popular games
+    @GetMapping("/summary/popular")
+    public ResponseEntity<List<GamePopularity>> getMostPopularGames(@RequestParam(value = "count", required = false, defaultValue = "5") Integer count) {
+
+        var popularGames = this.gamesService.getMostPopularGames(count);
+
     }
 
 
